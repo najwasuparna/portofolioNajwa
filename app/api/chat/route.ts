@@ -1,7 +1,6 @@
-import dns from "node:dns";
-dns.setDefaultResultOrder("ipv4first");
-
 import { NextRequest, NextResponse } from "next/server";
+
+export const maxDuration = 60;
 
 interface ChatHistoryItem {
     sender: "user" | "bot";
@@ -129,13 +128,13 @@ ATURAN MENJAWAB:
 
         const models = process.env.GEMINI_MODEL
             ? [process.env.GEMINI_MODEL]
-            : ["gemini-flash-latest", "gemini-2.5-flash"];
+            : ["gemini-flash-latest", "gemini-flash-lite-latest"];
 
         let lastReason = "unknown_error";
 
         for (const model of models) {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 15000);
+            const timeoutId = setTimeout(() => controller.abort(), 45000);
 
             try {
                 const response = await fetch(
@@ -159,7 +158,7 @@ ATURAN MENJAWAB:
                             ],
                             generationConfig: {
                                 temperature: 0.7,
-                                maxOutputTokens: 1000,
+                                maxOutputTokens: 800,
                             },
                         }),
                         signal: controller.signal,
