@@ -1,3 +1,6 @@
+import dns from "node:dns";
+dns.setDefaultResultOrder("ipv4first");
+
 import { NextRequest, NextResponse } from "next/server";
 
 interface ChatHistoryItem {
@@ -5,57 +8,95 @@ interface ChatHistoryItem {
     text: string;
 }
 
+interface GenericRecord {
+    [key: string]: unknown;
+}
+
 interface PortfolioContextData {
-    projects?: Array<{ title?: string; description?: string; tech_stack?: string[] | string }>;
-    experiences?: Array<{ role?: string; company?: string; period?: string; description?: string }>;
-    certifications?: Array<{ title?: string; issuer?: string; year?: string; category?: string }>;
-    skills?: Array<{ name?: string; category?: string }>;
+    projects?: GenericRecord[] | null;
+    experiences?: GenericRecord[] | null;
+    certifications?: GenericRecord[] | null;
+    skills?: GenericRecord[] | null;
+}
+
+function asText(value: unknown, fallback = ""): string {
+    if (typeof value === "string") return value.trim();
+    if (typeof value === "number") return String(value);
+    if (Array.isArray(value)) return value.map((v) => asText(v)).filter(Boolean).join(", ");
+    return fallback;
 }
 
 export async function POST(req: NextRequest) {
+    let message = "";
+    let projectsSummary = "";
+    let experiencesSummary = "";
+    let certificationsSummary = "";
+
     try {
         const body = await req.json();
-        const message: string = body.message || "";
+        message = typeof body.message === "string" ? body.message : "";
         const history: ChatHistoryItem[] = Array.isArray(body.history) ? body.history : [];
-        const portfolioContext: PortfolioContextData = body.portfolioContext || {};
+        const portfolioContext: PortfolioContextData =
+            body.portfolioContext && typeof body.portfolioContext === "object"
+                ? body.portfolioContext
+                : {};
 
         if (!message.trim()) {
             return NextResponse.json({ error: "Pesan tidak boleh kosong." }, { status: 400 });
         }
 
-        const apiKey = process.env.GEMINI_API_KEY;
-        const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+        const projectsList = Array.isArray(portfolioContext.projects) ? portfolioContext.projects : [];
+        const experiencesList = Array.isArray(portfolioContext.experiences) ? portfolioContext.experiences : [];
+        const certificationsList = Array.isArray(portfolioContext.certifications) ? portfolioContext.certifications : [];
 
-        const projectsSummary =
-            portfolioContext.projects && portfolioContext.projects.length > 0
-                ? portfolioContext.projects
-                    .map(
-                        (p) =>
-                            `- ${p.title || "Proyek"}: ${p.description || ""} (Tech: ${Array.isArray(p.tech_stack) ? p.tech_stack.join(", ") : p.tech_stack || "-"
-                            })`
-                    )
+        projectsSummary =
+            projectsList.length > 0
+                ? projectsList
+                    .map((p) => {
+                        const title = asText(p.title || p.name, "Proyek");
+                        const desc = asText(p.description || p.summary);
+                        const tech = asText(p.tech_stack || p.technologies || p.tags);
+                        return `- ${title}${desc ? `: ${desc}` : ""}${tech ? ` (Tech: ${tech})` : ""}`;
+                    })
                     .join("\n")
                 : `- OpticDiagnostix: Klasifikasi citra medis retina berbasis Deep Learning (MobileNetV2, ResNet50V2, InceptionV3).\n- Deteksi Diabetic Foot Ulcer: Deteksi otomatis luka kaki diabetik dengan YOLOv8s dan SSD300-VGG16.\n- Website Resmi BEM-KM UDINUS.`;
 
-        const experiencesSummary =
-            portfolioContext.experiences && portfolioContext.experiences.length > 0
-                ? portfolioContext.experiences
-                    .map(
-                        (e) =>
-                            `- ${e.role || "Peran"} di ${e.company || "Organisasi"} (${e.period || ""}): ${e.description || ""
-                            }`
-                    )
+        experiencesSummary =
+            experiencesList.length > 0
+                ? experiencesList
+                    .map((e) => {
+                        const role = asText(e.role || e.title || e.position, "Pengalaman");
+                        const company = asText(e.company || e.organization || e.institution);
+                        const period = asText(e.period || e.date || e.year);
+                        const desc = asText(e.description);
+                        return `- ${role}${company ? ` di ${company}` : ""}${period ? ` (${period})` : ""}${desc ? `: ${desc}` : ""}`;
+                    })
                     .join("\n")
                 : `- Asisten Praktikum Laboratorium Informatika UDINUS.\n- Pengurus Organisasi Kemahasiswaan (BEM-KM & HMTI UDINUS).\n- Peneliti/Pengembang proyek Computer Vision & AI Medis.`;
 
-        const certificationsSummary =
-            portfolioContext.certifications && portfolioContext.certifications.length > 0
-                ? `Total ${portfolioContext.certifications.length} sertifikat terverifikasi. Beberapa di antaranya:\n` +
-                portfolioContext.certifications
+        certificationsSummary =
+            certificationsList.length > 0
+                ? `Total ${certificationsList.length} sertifikat terverifikasi. Beberapa di antaranya:\n` +
+                certificationsList
                     .slice(0, 12)
-                    .map((c) => `- ${c.title} (${c.issuer || ""}, ${c.year || ""})`)
+                    .map((c) => {
+                        const title = asText(c.title || c.name, "Sertifikat");
+                        const issuer = asText(c.issuer || c.organization);
+                        const year = asText(c.year || c.date);
+                        return `- ${title}${issuer || year ? ` (${[issuer, year].filter(Boolean).join(", ")})` : ""}`;
+                    })
                     .join("\n")
                 : `- Memiliki 20+ sertifikasi terverifikasi dari IBM • Coursera (Building AI Powered Chatbots, Generative AI Essentials, Prompt Engineering), bootcamp, workshop, dan kepanitiaan.`;
+
+        const apiKey = process.env.GEMINI_API_KEY?.trim();
+        const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+
+        if (!apiKey) {
+            return NextResponse.json({
+                reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary),
+                mode: "fallback",
+            });
+        }
 
         const systemPrompt = `Kamu adalah "Miko", asisten virtual berbentuk kucing putih lucu dengan pita pink dan headset biru muda di website portofolio milik Najwa Handaria Suparna.
 
@@ -81,17 +122,13 @@ ATURAN MENJAWAB:
 3. Jika pengunjung menanyakan pertanyaan umum di luar portofolio (misalnya konsep AI, Deep Learning, Web Development, karier teknologi, atau sapaan santai), tetap jawab dengan cerdas, jelas, dan membantu sebagai asisten AI sungguhan.
 4. Buat jawaban ringkas, terstruktur (gunakan poin singkat bila perlu), dan enak dibaca di dalam jendela chat kecil (maksimal 2-3 paragraf pendek).`;
 
-        if (!apiKey) {
-            return NextResponse.json({
-                reply: getFallbackReply(message, projectsSummary),
-                mode: "fallback",
-            });
-        }
-
         const formattedHistory = history.slice(-6).map((item) => ({
             role: item.sender === "user" ? "user" : "model",
             parts: [{ text: item.text }],
         }));
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
 
         const response = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -117,14 +154,17 @@ ATURAN MENJAWAB:
                         maxOutputTokens: 500,
                     },
                 }),
+                signal: controller.signal,
             }
         );
 
+        clearTimeout(timeoutId);
+
         if (!response.ok) {
             const errText = await response.text();
-            console.error("Gemini API Error:", errText);
+            console.error("Gemini API Status Error:", response.status, errText);
             return NextResponse.json({
-                reply: getFallbackReply(message, projectsSummary),
+                reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary),
                 mode: "fallback",
             });
         }
@@ -132,28 +172,57 @@ ATURAN MENJAWAB:
         const data = await response.json();
         const replyText =
             data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-            getFallbackReply(message, projectsSummary);
+            getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary);
 
         return NextResponse.json({ reply: replyText, mode: "ai" });
     } catch (error) {
         console.error("Chat API Route Error:", error);
         return NextResponse.json({
-            reply: "Maaf, Miko sedang mengalami gangguan koneksi sebentar. Coba kirim ulang pertanyaanmu ya! 🐾",
-            mode: "error",
+            reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary),
+            mode: "fallback",
         });
     }
 }
 
-function getFallbackReply(message: string, projectsSummary: string): string {
+function getSmartFallbackReply(
+    message: string,
+    projectsSummary: string,
+    experiencesSummary: string,
+    certificationsSummary: string
+): string {
     const q = message.toLowerCase();
-    if (q.includes("proyek") || q.includes("project") || q.includes("riset")) {
-        return `Berikut beberapa proyek unggulan Najwa:\n\n${projectsSummary}\n\nKamu bisa gulir ke bagian Projects untuk melihat detail lengkapnya! 💻`;
+
+    if (q.includes("kampus") || q.includes("kuliah") || q.includes("universitas") || q.includes("jurusan") || q.includes("asal") || q.includes("domisili")) {
+        return "Najwa Handaria Suparna adalah mahasiswi **Teknik Informatika** di **Universitas Dian Nuswantoro (UDINUS)** yang berdomisili di **Semarang, Jawa Tengah**. 🎓✨";
     }
-    if (q.includes("sertif") || q.includes("lisensi")) {
-        return "Najwa memiliki 20+ sertifikasi terverifikasi di bidang AI, Data Science, dan Web Development (termasuk dari IBM • Coursera). Kamu bisa memfilternya langsung di bagian Certifications! 🏅";
+
+    if (q.includes("pengalaman") || q.includes("organisasi") || q.includes("experience") || q.includes("asisten") || q.includes("kerja")) {
+        return `Berikut ringkasan pengalaman & organisasi Najwa:\n\n${experiencesSummary}\n\nKamu bisa melihat detail lengkapnya di bagian Experience! 🌟`;
     }
-    if (q.includes("kontak") || q.includes("cv") || q.includes("hubung")) {
-        return "Kamu bisa mengunduh CV Najwa melalui tombol Download CV di bagian atas halaman, atau langsung mengisi formulir di bagian Contact di bawah! ✨";
+
+    if (q.includes("proyek") || q.includes("project") || q.includes("riset") || q.includes("karya")) {
+        return `Berikut beberapa proyek & riset unggulan Najwa:\n\n${projectsSummary}\n\nKlik pintasan "Projects ↘" di atas untuk melihat detail lengkapnya! 💻`;
     }
-    return "Halo! Aku Miko, asisten virtual Najwa. Kamu bisa tanyakan tentang proyek AI & Web Najwa, pengalaman kampus di UDINUS, 20+ sertifikasinya, atau diskusi seputar teknologi! 🐾";
+
+    if (q.includes("sertif") || q.includes("lisensi") || q.includes("coursera") || q.includes("ibm")) {
+        return `Berikut ringkasan sertifikasi Najwa:\n\n${certificationsSummary}\n\nKamu bisa memfilter dan melihat pratinjaunya di bagian Certifications! 🏅`;
+    }
+
+    if (
+        q.includes("skill") ||
+        q.includes("keahlian") ||
+        q.includes("bisa apa") ||
+        q.includes("tech") ||
+        q.includes("minat") ||
+        q.includes("fokus") ||
+        q.includes("bidang")
+    ) {
+        return "Najwa berfokus dan memiliki minat utama pada **Data Science, Machine Learning / Computer Vision** (Python, Deep Learning, YOLOv8, CNN), serta **Web Development** (Next.js, React, TypeScript, Tailwind CSS, Supabase). 🚀";
+    }
+
+    if (q.includes("kontak") || q.includes("cv") || q.includes("hubung") || q.includes("unduh") || q.includes("email")) {
+        return "Kamu bisa mengunduh CV Najwa lewat tombol **Download CV** di bagian atas halaman, atau mengirim pesan langsung melalui bagian **Contact** di bawah! 📄✨";
+    }
+
+    return "Najwa adalah mahasiswi Teknik Informatika UDINUS (Semarang) yang berfokus pada Data Science, AI/Computer Vision, dan Web Development. Kamu bisa menanyakan tentang **kampus, proyek AI, pengalaman organisasi, sertifikasi, atau CV** Najwa! 🐾";
 }

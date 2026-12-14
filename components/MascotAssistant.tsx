@@ -41,6 +41,20 @@ const initialQuickPrompts = [
     "Bagaimana cara mengunduh CV & kontak?",
 ];
 
+function formatMessageText(text: string) {
+    const parts = text.split(/(\*\*[^*]+\*\*)/g);
+    return parts.map((part, index) => {
+        if (part.startsWith("**") && part.endsWith("**")) {
+            return (
+                <strong key={index} className="font-bold text-slate-950">
+                    {part.slice(2, -2)}
+                </strong>
+            );
+        }
+        return <span key={index}>{part}</span>;
+    });
+}
+
 export default function MascotAssistant({
     portfolioContext,
 }: PortfolioAssistantProps) {
@@ -243,7 +257,7 @@ export default function MascotAssistant({
                                                     : "bg-white border border-slate-200/80 text-slate-800 rounded-bl-xs"
                                                 }`}
                                         >
-                                            {msg.text}
+                                            {formatMessageText(msg.text)}
                                         </div>
                                     </div>
                                     <span className="text-[9px] text-slate-400 mt-1 px-1">
