@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  --background: #fafbfd;
   --foreground: #171717;
 }
 
@@ -12,15 +12,10 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
+  background-color: #fafbfd;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.35) 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
   color: var(--foreground);
   font-family: var(--font-jakarta), sans-serif;
 }
@@ -28,4 +23,10 @@ body {
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 84px;
+}
+
+.bg-dot-grid {
+  background-color: #fafbfd;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.42) 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
 }

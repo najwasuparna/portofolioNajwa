@@ -58,7 +58,25 @@ export default async function Home() {
       : undefined;
 
   return (
-    <main className="min-h-screen bg-[#F7F7F7] text-slate-900 selection:bg-[#EFA8E4] selection:text-slate-950">
+    <main className="relative z-0 min-h-screen bg-dot-grid text-slate-900 selection:bg-[#EFA8E4] selection:text-slate-950">
+      {/* Ambient Pastel Glow Layer */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        {/* Glow Pink lembut di area About & Projects */}
+        <div className="absolute top-[22%] -left-32 h-[420px] w-[420px] rounded-full bg-[#EFA8E4]/25 blur-[120px]" />
+
+        {/* Glow Biru pastel di area Projects & Experience */}
+        <div className="absolute top-[42%] -right-32 h-[460px] w-[460px] rounded-full bg-[#BAE6FD]/35 blur-[130px]" />
+
+        {/* Glow Biru muda di area Tech Stack & Certifications */}
+        <div className="absolute top-[65%] -left-28 h-[440px] w-[440px] rounded-full bg-[#BAE6FD]/30 blur-[130px]" />
+
+        {/* Glow Pink lembut di area Gallery & Footer */}
+        <div className="absolute bottom-[6%] -right-28 h-[420px] w-[420px] rounded-full bg-[#EFA8E4]/25 blur-[120px]" />
+      </div>
+
       <Navbar />
 
       <HeroSection
