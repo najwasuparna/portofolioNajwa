@@ -8,8 +8,8 @@ const navLinks = [
     { name: "About", href: "#about" },
     { name: "Projects", href: "#projects" },
     { name: "Experience", href: "#experience" },
-    { name: "Certifications", href: "#certifications" },
     { name: "Skills", href: "#tech-stack" },
+    { name: "Certifications", href: "#certifications" },
     { name: "Gallery", href: "#gallery" },
 ];
 
@@ -57,7 +57,7 @@ export default function Navbar() {
         // Langsung pindahkan indikator aktif tanpa menunggu scroll selesai
         setActiveSection(targetId);
 
-        const navbarOffset = 25;
+        const navbarOffset = 40;
         const elementPosition = targetElement.getBoundingClientRect().top;
         const startPosition = window.scrollY;
         const distance = elementPosition - navbarOffset;
@@ -93,18 +93,20 @@ export default function Navbar() {
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.5 }}
-            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
-                ? "bg-[#F7F7F7]/90 backdrop-blur-md border-b border-[#EFA8E4]/40 py-3.5 shadow-sm"
-                : "bg-transparent py-5"
-                }`}
+            className="fixed top-4 left-0 right-0 z-50 px-4 sm:px-6 pointer-events-none"
         >
-            <div className="max-w-6xl mx-auto px-6 flex items-center justify-between">
+            <div
+                className={`pointer-events-auto max-w-6xl mx-auto rounded-full flex items-center justify-between transition-all duration-300 ${scrolled
+                        ? "bg-white/75 backdrop-blur-2xl border border-[#EFA8E4]/50 shadow-[0_10px_35px_rgba(15,23,42,0.08)] ring-1 ring-slate-900/5 py-2.5 px-6 sm:px-7"
+                        : "bg-white/55 backdrop-blur-xl border border-white/80 shadow-[0_8px_30px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/5 py-3 px-6 sm:px-7"
+                    }`}
+            >
                 <a
                     href="#home"
                     onClick={(e) => handleSmoothScroll(e, "#home")}
                     className="text-lg font-bold tracking-tight text-slate-900 hover:text-slate-700 transition-colors"
                 >
-                    Najwa's <span className="text-[#d675c8]">Portfolio</span>
+                    Najwa&apos;s <span className="text-[#d675c8]">Portfolio</span>
                 </a>
 
                 <nav className="hidden md:flex items-center gap-7">
@@ -116,8 +118,8 @@ export default function Navbar() {
                                 href={link.href}
                                 onClick={(e) => handleSmoothScroll(e, link.href)}
                                 className={`relative py-1 text-sm font-medium transition-colors ${isActive
-                                    ? "text-slate-950 font-semibold"
-                                    : "text-slate-600 hover:text-slate-950"
+                                        ? "text-slate-950 font-semibold"
+                                        : "text-slate-600 hover:text-slate-950"
                                     }`}
                             >
                                 {link.name}
