@@ -89,12 +89,12 @@ export async function POST(req: NextRequest) {
                 : `- Memiliki 20+ sertifikasi terverifikasi dari IBM • Coursera (Building AI Powered Chatbots, Generative AI Essentials, Prompt Engineering), bootcamp, workshop, dan kepanitiaan.`;
 
         const apiKey = process.env.GEMINI_API_KEY?.trim();
-        const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
         if (!apiKey) {
             return NextResponse.json({
                 reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary),
                 mode: "fallback",
+                reason: "missing_api_key",
             });
         }
 
@@ -127,59 +127,86 @@ ATURAN MENJAWAB:
             parts: [{ text: item.text }],
         }));
 
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 12000);
+        const models = process.env.GEMINI_MODEL
+            ? [process.env.GEMINI_MODEL]
+            : ["gemini-flash-latest", "gemini-2.5-flash"];
 
-        const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "x-goog-api-key": apiKey,
-                },
-                body: JSON.stringify({
-                    systemInstruction: {
-                        parts: [{ text: systemPrompt }],
-                    },
-                    contents: [
-                        ...formattedHistory,
-                        {
-                            role: "user",
-                            parts: [{ text: message }],
+        let lastReason = "unknown_error";
+
+        for (const model of models) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+            try {
+                const response = await fetch(
+                    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-goog-api-key": apiKey,
                         },
-                    ],
-                    generationConfig: {
-                        temperature: 0.7,
-                        maxOutputTokens: 500,
-                    },
-                }),
-                signal: controller.signal,
+                        body: JSON.stringify({
+                            systemInstruction: {
+                                parts: [{ text: systemPrompt }],
+                            },
+                            contents: [
+                                ...formattedHistory,
+                                {
+                                    role: "user",
+                                    parts: [{ text: message }],
+                                },
+                            ],
+                            generationConfig: {
+                                temperature: 0.7,
+                                maxOutputTokens: 1000,
+                            },
+                        }),
+                        signal: controller.signal,
+                    }
+                );
+
+                clearTimeout(timeoutId);
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    console.error(`Gemini API Error (${model}):`, response.status, errText);
+                    lastReason = `http_${response.status}`;
+                    continue;
+                }
+
+                const data = await response.json();
+                const parts = data?.candidates?.[0]?.content?.parts;
+                const replyText = Array.isArray(parts)
+                    ? parts
+                        .map((part: { text?: string }) => (typeof part.text === "string" ? part.text : ""))
+                        .join("")
+                        .trim()
+                    : "";
+
+                if (replyText) {
+                    return NextResponse.json({ reply: replyText, mode: "ai", model });
+                }
+
+                lastReason = "empty_response_text";
+            } catch (err) {
+                clearTimeout(timeoutId);
+                console.error(`Gemini Fetch Error (${model}):`, err);
+                lastReason = "fetch_timeout_or_network";
             }
-        );
-
-        clearTimeout(timeoutId);
-
-        if (!response.ok) {
-            const errText = await response.text();
-            console.error("Gemini API Status Error:", response.status, errText);
-            return NextResponse.json({
-                reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary),
-                mode: "fallback",
-            });
         }
 
-        const data = await response.json();
-        const replyText =
-            data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-            getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary);
-
-        return NextResponse.json({ reply: replyText, mode: "ai" });
+        return NextResponse.json({
+            reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary),
+            mode: "fallback",
+            reason: lastReason,
+        });
     } catch (error) {
         console.error("Chat API Route Error:", error);
         return NextResponse.json({
             reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary),
             mode: "fallback",
+            reason: "route_exception",
         });
     }
 }
