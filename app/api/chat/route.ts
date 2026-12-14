@@ -126,6 +126,8 @@ ATURAN MENJAWAB:
             parts: [{ text: item.text }],
         }));
 
+        const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
         const models = process.env.GEMINI_MODEL
             ? [process.env.GEMINI_MODEL]
             : ["gemini-flash-latest", "gemini-flash-lite-latest"];
@@ -133,65 +135,74 @@ ATURAN MENJAWAB:
         let lastReason = "unknown_error";
 
         for (const model of models) {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 45000);
+            for (let attempt = 0; attempt < 2; attempt++) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 45000);
 
-            try {
-                const response = await fetch(
-                    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "X-goog-api-key": apiKey,
-                        },
-                        body: JSON.stringify({
-                            systemInstruction: {
-                                parts: [{ text: systemPrompt }],
+                try {
+                    const response = await fetch(
+                        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "X-goog-api-key": apiKey,
                             },
-                            contents: [
-                                ...formattedHistory,
-                                {
-                                    role: "user",
-                                    parts: [{ text: message }],
+                            body: JSON.stringify({
+                                systemInstruction: {
+                                    parts: [{ text: systemPrompt }],
                                 },
-                            ],
-                            generationConfig: {
-                                temperature: 0.7,
-                                maxOutputTokens: 800,
-                            },
-                        }),
-                        signal: controller.signal,
+                                contents: [
+                                    ...formattedHistory,
+                                    {
+                                        role: "user",
+                                        parts: [{ text: message }],
+                                    },
+                                ],
+                                generationConfig: {
+                                    temperature: 0.7,
+                                    maxOutputTokens: 1500,
+                                },
+                            }),
+                            signal: controller.signal,
+                        }
+                    );
+
+                    clearTimeout(timeoutId);
+
+                    if (response.status === 429 && attempt === 0) {
+                        await sleep(2000);
+                        continue;
                     }
-                );
 
-                clearTimeout(timeoutId);
+                    if (!response.ok) {
+                        const errText = await response.text();
+                        console.error(`Gemini API Error (${model}):`, response.status, errText);
+                        lastReason = `http_${response.status}`;
+                        break;
+                    }
 
-                if (!response.ok) {
-                    const errText = await response.text();
-                    console.error(`Gemini API Error (${model}):`, response.status, errText);
-                    lastReason = `http_${response.status}`;
-                    continue;
+                    const data = await response.json();
+                    const parts = data?.candidates?.[0]?.content?.parts;
+                    const replyText = Array.isArray(parts)
+                        ? parts
+                            .map((part: { text?: string }) => (typeof part.text === "string" ? part.text : ""))
+                            .join("")
+                            .trim()
+                        : "";
+
+                    if (replyText) {
+                        return NextResponse.json({ reply: replyText, mode: "ai", model });
+                    }
+
+                    lastReason = "empty_response_text";
+                    break;
+                } catch (err) {
+                    clearTimeout(timeoutId);
+                    console.error(`Gemini Fetch Error (${model}):`, err);
+                    lastReason = "fetch_timeout_or_network";
+                    break;
                 }
-
-                const data = await response.json();
-                const parts = data?.candidates?.[0]?.content?.parts;
-                const replyText = Array.isArray(parts)
-                    ? parts
-                        .map((part: { text?: string }) => (typeof part.text === "string" ? part.text : ""))
-                        .join("")
-                        .trim()
-                    : "";
-
-                if (replyText) {
-                    return NextResponse.json({ reply: replyText, mode: "ai", model });
-                }
-
-                lastReason = "empty_response_text";
-            } catch (err) {
-                clearTimeout(timeoutId);
-                console.error(`Gemini Fetch Error (${model}):`, err);
-                lastReason = "fetch_timeout_or_network";
             }
         }
 
@@ -216,7 +227,21 @@ function getSmartFallbackReply(
     experiencesSummary: string,
     certificationsSummary: string
 ): string {
-    const q = message.toLowerCase();
+    const q = message.toLowerCase().trim();
+
+    if (/^(halo|hai|hi|hello|pagi|siang|sore|malam)\b/.test(q)) {
+        return "Halo! Meow~ 🐾 Ada yang ingin kamu tanyakan seputar proyek AI, pengalaman, atau sertifikasi Najwa?";
+    }
+
+    if (
+        q.includes("thanks") ||
+        q.includes("thank you") ||
+        q.includes("makasih") ||
+        q.includes("terima kasih") ||
+        /^(oke|ok|okay|sip|siap|noted)\b/.test(q)
+    ) {
+        return "Sama-sama! Senang bisa membantu 🐾 Kalau ada hal lain tentang Najwa yang ingin kamu ketahui, tanya Miko kapan saja ya! ✨";
+    }
 
     if (q.includes("kampus") || q.includes("kuliah") || q.includes("universitas") || q.includes("jurusan") || q.includes("asal") || q.includes("domisili")) {
         return "Najwa Handaria Suparna adalah mahasiswi **Teknik Informatika** di **Universitas Dian Nuswantoro (UDINUS)** yang berdomisili di **Semarang, Jawa Tengah**. 🎓✨";
@@ -227,7 +252,7 @@ function getSmartFallbackReply(
     }
 
     if (q.includes("proyek") || q.includes("project") || q.includes("riset") || q.includes("karya")) {
-        return `Berikut beberapa proyek & riset unggulan Najwa:\n\n${projectsSummary}\n\nKlik pintasan "Projects ↘" di atas untuk melihat detail lengkapnya! 💻`;
+        return `Berikut beberapa proyek & riset unggulan Najwa:\n\n${projectsSummary}\n\nKamu bisa melihat detail lengkapnya di bagian Projects! 💻`;
     }
 
     if (q.includes("sertif") || q.includes("lisensi") || q.includes("coursera") || q.includes("ibm")) {

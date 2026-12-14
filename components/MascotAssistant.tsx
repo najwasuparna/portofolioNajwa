@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, X, Sparkles, ArrowDownRight } from "lucide-react";
+import { Send, X, Sparkles } from "lucide-react";
 
 interface Message {
     id: string;
@@ -35,18 +35,20 @@ export interface PortfolioAssistantProps {
 }
 
 const initialQuickPrompts = [
-    "Apa saja proyek AI & riset Najwa?",
-    "Ceritakan pengalaman & organisasi Najwa",
-    "Sertifikasi apa saja yang dimiliki?",
-    "Bagaimana cara mengunduh CV & kontak?",
+    "Proyek AI & Riset",
+    "Pengalaman & Organisasi",
+    "Sertifikasi & CV",
 ];
 
-function formatMessageText(text: string) {
+function formatMessageText(text: string, isUser = false) {
     const parts = text.split(/(\*\*[^*]+\*\*)/g);
     return parts.map((part, index) => {
         if (part.startsWith("**") && part.endsWith("**")) {
             return (
-                <strong key={index} className="font-bold text-slate-950">
+                <strong
+                    key={index}
+                    className={`font-bold ${isUser ? "text-white" : "text-slate-950"}`}
+                >
                     {part.slice(2, -2)}
                 </strong>
             );
@@ -84,7 +86,7 @@ export default function MascotAssistant({
                 {
                     id: "welcome",
                     sender: "bot",
-                    text: "Hai, aku Miko! 🐾 Asisten AI di portofolio Najwa Handaria Suparna. Kamu bisa tanya seputar proyek, sertifikasi, pengalaman Najwa, atau tanya topik umum seputar AI & teknologi!",
+                    text: "Hai, aku Miko! 🐾 Tanya apa saja seputar proyek, pengalaman, sertifikasi, atau CV Najwa ya!",
                     timestamp: getTimeNow(),
                     quickPrompts: initialQuickPrompts,
                 },
@@ -95,13 +97,6 @@ export default function MascotAssistant({
     useEffect(() => {
         chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages, isTyping, isOpen]);
-
-    const scrollToSection = (sectionId: string) => {
-        const el = document.getElementById(sectionId);
-        if (el) {
-            el.scrollIntoView({ behavior: "smooth" });
-        }
-    };
 
     const handleSendMessage = async (rawText: string) => {
         const text = rawText.trim();
@@ -161,38 +156,38 @@ export default function MascotAssistant({
 
     return (
         <div className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end pointer-events-none">
-            {/* Jendela Chat AI */}
+            {/* Jendela Chat AI (Clear Frosted Glass) */}
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
-                        initial={{ opacity: 0, y: 28, scale: 0.93 }}
+                        initial={{ opacity: 0, y: 24, scale: 0.94 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 28, scale: 0.93 }}
-                        transition={{ type: "spring", stiffness: 280, damping: 24 }}
-                        className="pointer-events-auto w-[335px] sm:w-[385px] h-[515px] mb-3.5 rounded-[28px] bg-white/90 border-2 border-[#EFA8E4]/85 shadow-[0_20px_55px_rgba(239,168,228,0.28)] ring-1 ring-slate-900/5 backdrop-blur-2xl flex flex-col overflow-hidden"
+                        exit={{ opacity: 0, y: 24, scale: 0.94 }}
+                        transition={{ type: "spring", stiffness: 290, damping: 25 }}
+                        className="pointer-events-auto w-[335px] sm:w-[375px] h-[465px] mb-3.5 rounded-[28px] bg-white/55 backdrop-blur-2xl border border-white/80 shadow-[0_20px_50px_rgba(15,23,42,0.10)] ring-1 ring-slate-900/5 flex flex-col overflow-hidden"
                     >
                         {/* Header Chat */}
-                        <div className="px-5 py-3.5 bg-gradient-to-r from-white via-[#F8E1F4]/45 to-[#97E5EF]/30 border-b border-slate-200/70 flex items-center justify-between">
+                        <div className="px-4 py-3.5 bg-white/40 backdrop-blur-md border-b border-white/60 flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="relative w-11 h-11 rounded-full bg-gradient-to-b from-[#F8E1F4] to-white border border-[#EFA8E4] flex items-center justify-center overflow-hidden shadow-xs">
+                                <div className="relative w-10 h-10 rounded-full bg-white/75 border border-white/90 flex items-center justify-center overflow-hidden shadow-2xs">
                                     <img
                                         src="/mascot-ai.png"
                                         alt="Miko AI"
-                                        className="w-10 h-10 object-contain mt-0.5"
+                                        className="w-9 h-9 object-contain mt-0.5"
                                     />
-                                    <span className="absolute bottom-0.5 right-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full" />
+                                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full" />
                                 </div>
                                 <div>
                                     <div className="flex items-center gap-1.5">
                                         <h4 className="text-sm font-bold text-slate-900">
                                             Miko
                                         </h4>
-                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100/90 px-2 py-0.5 rounded-full">
-                                            <Sparkles className="w-2.5 h-2.5" />
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-700 bg-white/70 border border-white/90 px-2 py-0.5 rounded-full">
+                                            <Sparkles className="w-2.5 h-2.5 text-emerald-500" />
                                             AI ONLINE
                                         </span>
                                     </div>
-                                    <p className="text-[11px] text-slate-500 font-medium">
+                                    <p className="text-[11px] text-slate-600/90">
                                         Asisten Portofolio Najwa
                                     </p>
                                 </div>
@@ -202,37 +197,14 @@ export default function MascotAssistant({
                                 type="button"
                                 onClick={() => setIsOpen(false)}
                                 aria-label="Tutup chat"
-                                className="w-8 h-8 rounded-full bg-white/80 hover:bg-[#EFA8E4]/40 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+                                className="w-8 h-8 rounded-full bg-white/60 hover:bg-white/95 border border-white/80 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
-                        {/* Pintasan Navigasi Cepat */}
-                        <div className="px-4 py-2 bg-white/70 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                            <span className="text-[10px] font-semibold text-slate-400 shrink-0">
-                                Lompat ke:
-                            </span>
-                            {[
-                                { label: "Projects", id: "projects" },
-                                { label: "Certifications", id: "certifications" },
-                                { label: "Gallery", id: "gallery" },
-                                { label: "Contact", id: "contact" },
-                            ].map((nav) => (
-                                <button
-                                    key={nav.id}
-                                    type="button"
-                                    onClick={() => scrollToSection(nav.id)}
-                                    className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-[#97E5EF]/35 hover:bg-[#97E5EF]/70 text-slate-800 transition-colors shrink-0 cursor-pointer"
-                                >
-                                    {nav.label}
-                                    <ArrowDownRight className="w-2.5 h-2.5" />
-                                </button>
-                            ))}
-                        </div>
-
                         {/* Area Percakapan */}
-                        <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-gradient-to-b from-slate-50/40 to-[#F8E1F4]/15">
+                        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-transparent">
                             {messages.map((msg) => (
                                 <div
                                     key={msg.id}
@@ -241,70 +213,61 @@ export default function MascotAssistant({
                                             : "items-start"
                                         }`}
                                 >
-                                    <div className="flex gap-2 max-w-[86%] items-end">
-                                        {msg.sender === "bot" && (
-                                            <div className="w-7 h-7 rounded-full bg-[#F8E1F4] border border-[#EFA8E4] flex items-center justify-center overflow-hidden shrink-0 mb-0.5">
-                                                <img
-                                                    src="/mascot-ai.png"
-                                                    alt="Miko"
-                                                    className="w-6 h-6 object-contain"
-                                                />
-                                            </div>
+                                    <div
+                                        className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line ${msg.sender === "user"
+                                                ? "bg-slate-900/85 backdrop-blur-md text-white font-medium rounded-br-xs border border-white/15 shadow-xs"
+                                                : "bg-white/75 backdrop-blur-md border border-white/85 text-slate-800 rounded-bl-xs shadow-2xs"
+                                            }`}
+                                    >
+                                        {formatMessageText(
+                                            msg.text,
+                                            msg.sender === "user"
                                         )}
-                                        <div
-                                            className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-2xs whitespace-pre-line ${msg.sender === "user"
-                                                    ? "bg-[#EFA8E4] text-slate-950 font-medium rounded-br-xs"
-                                                    : "bg-white border border-slate-200/80 text-slate-800 rounded-bl-xs"
-                                                }`}
-                                        >
-                                            {formatMessageText(msg.text)}
-                                        </div>
                                     </div>
-                                    <span className="text-[9px] text-slate-400 mt-1 px-1">
+                                    <span className="text-[9px] text-slate-500/80 mt-1 px-1">
                                         {msg.timestamp}
                                     </span>
 
-                                    {/* Pertanyaan Cepat di Pesan Pembuka */}
-                                    {msg.sender === "bot" && msg.quickPrompts && (
-                                        <div className="flex flex-wrap gap-1.5 mt-2 ml-9">
-                                            {msg.quickPrompts.map((prompt) => (
-                                                <button
-                                                    key={prompt}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleSendMessage(prompt)
-                                                    }
-                                                    className="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white hover:bg-[#F8E1F4]/60 text-slate-700 hover:text-[#b84da6] border border-slate-200 hover:border-[#EFA8E4] shadow-2xs transition-all text-left cursor-pointer"
-                                                >
-                                                    {prompt}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    )}
+                                    {/* Chip Pertanyaan Cepat */}
+                                    {msg.sender === "bot" &&
+                                        msg.quickPrompts &&
+                                        messages.length === 1 && (
+                                            <div className="flex flex-wrap gap-1.5 mt-2">
+                                                {msg.quickPrompts.map(
+                                                    (prompt) => (
+                                                        <button
+                                                            key={prompt}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleSendMessage(
+                                                                    prompt
+                                                                )
+                                                            }
+                                                            className="px-3 py-1.5 rounded-full text-[11px] font-medium bg-white/65 hover:bg-white/95 backdrop-blur-md text-slate-700 hover:text-slate-950 border border-white/90 hover:border-slate-300/70 shadow-2xs transition-all cursor-pointer"
+                                                        >
+                                                            {prompt}
+                                                        </button>
+                                                    )
+                                                )}
+                                            </div>
+                                        )}
                                 </div>
                             ))}
 
                             {/* Indikator AI Sedang Mengetik */}
                             {isTyping && (
-                                <div className="flex gap-2 items-center">
-                                    <div className="w-7 h-7 rounded-full bg-[#F8E1F4] border border-[#EFA8E4] flex items-center justify-center overflow-hidden shrink-0">
-                                        <img
-                                            src="/mascot-ai.png"
-                                            alt="Miko"
-                                            className="w-6 h-6 object-contain"
-                                        />
-                                    </div>
-                                    <div className="bg-white border border-slate-200/80 rounded-2xl rounded-bl-xs px-4 py-2.5 text-xs text-slate-500 flex gap-1.5 items-center">
+                                <div className="flex items-start">
+                                    <div className="bg-white/75 backdrop-blur-md border border-white/85 rounded-2xl rounded-bl-xs px-4 py-2.5 flex gap-1.5 items-center shadow-2xs">
                                         <span
-                                            className="w-1.5 h-1.5 bg-[#d675c8] rounded-full animate-bounce"
+                                            className="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce"
                                             style={{ animationDelay: "0ms" }}
                                         />
                                         <span
-                                            className="w-1.5 h-1.5 bg-[#d675c8] rounded-full animate-bounce"
+                                            className="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce"
                                             style={{ animationDelay: "150ms" }}
                                         />
                                         <span
-                                            className="w-1.5 h-1.5 bg-[#d675c8] rounded-full animate-bounce"
+                                            className="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce"
                                             style={{ animationDelay: "300ms" }}
                                         />
                                     </div>
@@ -319,20 +282,20 @@ export default function MascotAssistant({
                                 e.preventDefault();
                                 handleSendMessage(inputValue);
                             }}
-                            className="p-3 bg-white/95 border-t border-slate-200/70 flex items-center gap-2"
+                            className="p-3 bg-white/45 backdrop-blur-md border-t border-white/60 flex items-center gap-2"
                         >
                             <input
                                 type="text"
                                 value={inputValue}
                                 onChange={(e) => setInputValue(e.target.value)}
                                 placeholder="Tanya tentang Najwa atau topik AI..."
-                                className="flex-1 px-4 py-2 rounded-full text-xs bg-slate-50 border border-slate-200 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#EFA8E4] focus:ring-2 focus:ring-[#EFA8E4]/25 transition-all"
+                                className="flex-1 px-4 py-2 rounded-full text-xs bg-white/70 focus:bg-white/95 border border-white/90 focus:border-slate-300 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/5 transition-all"
                             />
                             <button
                                 type="submit"
                                 disabled={!inputValue.trim() || isTyping}
                                 aria-label="Kirim pesan"
-                                className="w-9 h-9 rounded-full bg-[#EFA8E4] hover:bg-[#e592d8] text-slate-900 disabled:opacity-45 flex items-center justify-center shadow-xs transition-colors shrink-0 cursor-pointer"
+                                className="w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-900 text-white disabled:opacity-35 flex items-center justify-center shadow-xs transition-colors shrink-0 cursor-pointer"
                             >
                                 <Send className="w-3.5 h-3.5" />
                             </button>
@@ -341,7 +304,7 @@ export default function MascotAssistant({
                 )}
             </AnimatePresence>
 
-            {/* Maskot Melayang & Speech Bubble */}
+            {/* Maskot Melayang & Speech Bubble (Selalu Tampil) */}
             <div className="pointer-events-auto flex items-center gap-2.5 relative">
                 <AnimatePresence>
                     {!isOpen && showBubble && (
@@ -353,7 +316,7 @@ export default function MascotAssistant({
                                 setIsOpen(true);
                                 setShowBubble(false);
                             }}
-                            className="cursor-pointer bg-slate-900/95 backdrop-blur-md text-white text-xs font-semibold px-4 py-2 rounded-2xl rounded-br-xs shadow-lg border border-white/10 whitespace-nowrap relative flex items-center gap-2"
+                            className="cursor-pointer bg-slate-900/85 backdrop-blur-xl text-white text-xs font-medium px-4 py-2 rounded-2xl rounded-br-xs shadow-lg border border-white/15 whitespace-nowrap relative flex items-center gap-2"
                         >
                             <span>Hai, aku Miko! Tanya yuk 🐾</span>
                             <button
@@ -367,29 +330,29 @@ export default function MascotAssistant({
                             >
                                 <X className="w-3.5 h-3.5" />
                             </button>
-                            <div className="absolute -bottom-1 right-4 w-2.5 h-2.5 bg-slate-900/95 rotate-45" />
+                            <div className="absolute -bottom-1 right-4 w-2.5 h-2.5 bg-slate-900/85 rotate-45" />
                         </motion.div>
                     )}
                 </AnimatePresence>
 
                 <motion.button
                     type="button"
-                    whileHover={{ scale: 1.07, y: -2 }}
+                    whileHover={{ scale: 1.06, y: -2 }}
                     whileTap={{ scale: 0.94 }}
                     onClick={() => {
                         setIsOpen((prev) => !prev);
                         setShowBubble(false);
                     }}
                     aria-label="Buka asisten virtual Miko"
-                    className={`relative w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-full flex items-center justify-center shadow-[0_12px_30px_rgba(239,168,228,0.35)] transition-all duration-300 cursor-pointer ${isOpen
-                            ? "bg-[#EFA8E4] border-2 border-white"
-                            : "bg-white/95 backdrop-blur-md hover:bg-[#F8E1F4]/60 border-2 border-[#EFA8E4]"
+                    className={`relative w-16 h-16 sm:w-[68px] sm:h-[68px] rounded-full flex items-center justify-center backdrop-blur-2xl border border-white/90 shadow-[0_12px_32px_rgba(15,23,42,0.12)] ring-1 ring-slate-900/5 transition-all duration-300 cursor-pointer ${isOpen
+                            ? "bg-white/85 ring-slate-900/15"
+                            : "bg-white/65 hover:bg-white/90"
                         }`}
                 >
                     <img
                         src="/mascot-ai.png"
                         alt="Miko Assistant"
-                        className="w-14 h-14 sm:w-15 sm:h-15 object-contain mt-1"
+                        className="w-14 h-14 object-contain mt-1"
                     />
                     {!isOpen && (
                         <span className="absolute top-0.5 right-0.5 flex h-3.5 w-3.5">
