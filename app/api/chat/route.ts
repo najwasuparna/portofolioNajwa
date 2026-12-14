@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
     let projectsSummary = "";
     let experiencesSummary = "";
     let certificationsSummary = "";
+    let skillsSummary = "";
 
     try {
         const body = await req.json();
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest) {
         const projectsList = Array.isArray(portfolioContext.projects) ? portfolioContext.projects : [];
         const experiencesList = Array.isArray(portfolioContext.experiences) ? portfolioContext.experiences : [];
         const certificationsList = Array.isArray(portfolioContext.certifications) ? portfolioContext.certifications : [];
+        const skillsList = Array.isArray(portfolioContext.skills) ? portfolioContext.skills : [];
 
         projectsSummary =
             projectsList.length > 0
@@ -87,11 +89,37 @@ export async function POST(req: NextRequest) {
                     .join("\n")
                 : `- Memiliki 20+ sertifikasi terverifikasi dari IBM • Coursera (Building AI Powered Chatbots, Generative AI Essentials, Prompt Engineering), bootcamp, workshop, dan kepanitiaan.`;
 
+        skillsSummary =
+            skillsList.length > 0
+                ? skillsList
+                    .map((s) => {
+                        if (typeof s === "string") return `- ${String(s).trim()}`;
+                        if (s && typeof s === "object") {
+                            const rec = s as GenericRecord;
+                            const name = asText(rec.name || rec.title || rec.skill);
+                            const category = asText(rec.category || rec.group);
+                            const nestedItems = asText(rec.items || rec.skills || rec.tech_stack || rec.tags);
+                            if (name && nestedItems) {
+                                return `- ${name}: ${nestedItems}`;
+                            }
+                            if (name) {
+                                return `- ${name}${category ? ` (${category})` : ""}`;
+                            }
+                            if (category && nestedItems) {
+                                return `- ${category}: ${nestedItems}`;
+                            }
+                        }
+                        return "";
+                    })
+                    .filter(Boolean)
+                    .join("\n")
+                : `- Data Science & AI / Computer Vision: Python, Deep Learning, CNN, YOLOv8, TensorFlow / PyTorch.\n- Web Development: Next.js, React, TypeScript, Tailwind CSS, Supabase.`;
+
         const apiKey = process.env.GEMINI_API_KEY?.trim();
 
         if (!apiKey) {
             return NextResponse.json({
-                reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary),
+                reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary, skillsSummary),
                 mode: "fallback",
                 reason: "missing_api_key",
             });
@@ -114,6 +142,9 @@ ${experiencesSummary}
 
 LISENSI & SERTIFIKASI NAJWA:
 ${certificationsSummary}
+
+KEAHLIAN & TECH STACK (SKILLS) NAJWA:
+${skillsSummary}
 
 ATURAN MENJAWAB:
 1. Gunakan bahasa Indonesia yang ramah, sopan, hangat, dan profesional (boleh menyesuaikan jika pengunjung bertanya dalam bahasa Inggris).
@@ -207,14 +238,14 @@ ATURAN MENJAWAB:
         }
 
         return NextResponse.json({
-            reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary),
+            reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary, skillsSummary),
             mode: "fallback",
             reason: lastReason,
         });
     } catch (error) {
         console.error("Chat API Route Error:", error);
         return NextResponse.json({
-            reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary),
+            reply: getSmartFallbackReply(message, projectsSummary, experiencesSummary, certificationsSummary, skillsSummary),
             mode: "fallback",
             reason: "route_exception",
         });
@@ -225,7 +256,8 @@ function getSmartFallbackReply(
     message: string,
     projectsSummary: string,
     experiencesSummary: string,
-    certificationsSummary: string
+    certificationsSummary: string,
+    skillsSummary: string
 ): string {
     const q = message.toLowerCase().trim();
 
@@ -268,12 +300,12 @@ function getSmartFallbackReply(
         q.includes("fokus") ||
         q.includes("bidang")
     ) {
-        return "Najwa berfokus dan memiliki minat utama pada **Data Science, Machine Learning / Computer Vision** (Python, Deep Learning, YOLOv8, CNN), serta **Web Development** (Next.js, React, TypeScript, Tailwind CSS, Supabase). 🚀";
+        return `Berikut keahlian & teknologi yang dikuasai Najwa:\n\n${skillsSummary}\n\nKamu bisa melihat daftar lengkapnya di bagian Skills! 🚀`;
     }
 
     if (q.includes("kontak") || q.includes("cv") || q.includes("hubung") || q.includes("unduh") || q.includes("email")) {
         return "Kamu bisa mengunduh CV Najwa lewat tombol **Download CV** di bagian atas halaman, atau mengirim pesan langsung melalui bagian **Contact** di bawah! 📄✨";
     }
 
-    return "Najwa adalah mahasiswi Teknik Informatika UDINUS (Semarang) yang berfokus pada Data Science, AI/Computer Vision, dan Web Development. Kamu bisa menanyakan tentang **kampus, proyek AI, pengalaman organisasi, sertifikasi, atau CV** Najwa! 🐾";
+    return "Najwa adalah mahasiswi Teknik Informatika UDINUS (Semarang) yang berfokus pada Data Science, AI/Computer Vision, dan Web Development. Kamu bisa menanyakan tentang **kampus, proyek AI, pengalaman organisasi, sertifikasi, skill, atau CV** Najwa! 🐾";
 }
