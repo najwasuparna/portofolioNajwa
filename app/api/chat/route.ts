@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
                         return `- ${role}${company ? ` di ${company}` : ""}${period ? ` (${period})` : ""}${desc ? `: ${desc}` : ""}`;
                     })
                     .join("\n")
-                : `- Asisten Praktikum Laboratorium Informatika UDINUS.\n- Pengurus Organisasi Kemahasiswaan (BEM-KM & HMTI UDINUS).\n- Peneliti/Pengembang proyek Computer Vision & AI Medis.`;
+                : `- Asisten Praktikum Laboratorium Informatika UDINUS.\n- Pengurus Organisasi Kemahasiswaan BEM-KM UDINUS (Eksekutif Muda Kementerian Kreativitas & Inovasi, Kabinet Aksa Sinergi 2026).\n- Peneliti/Pengembang proyek Computer Vision & AI Medis.`;
 
         certificationsSummary =
             certificationsList.length > 0
