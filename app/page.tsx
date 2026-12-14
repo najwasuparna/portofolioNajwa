@@ -8,6 +8,7 @@ import TechStackSection from "@/components/TechStackSection";
 import GallerySection from "@/components/GallerySection";
 import Footer from "@/components/Footer";
 import { supabase } from "@/lib/supabase";
+import MascotAssistant from "@/components/MascotAssistant";
 
 export const revalidate = 0;
 
@@ -111,6 +112,13 @@ export default async function Home() {
       />
 
       <Footer />
+      <MascotAssistant
+        portfolioContext={{
+          projects: projectsData,
+          experiences: experiencesData,
+          certifications: certificationsData,
+        }}
+      />
     </main>
   );
 }
